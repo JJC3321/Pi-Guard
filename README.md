@@ -60,7 +60,7 @@ test/             node:test suite with offline fakes
 
 ```sh
 npm ci
-# create .env with MODEL_API_KEY, PIHOLE_URL, PIHOLE_PASSWORD (see Configuration)
+cp .env.example .env   # then fill in MODEL_API_KEY, PIHOLE_URL, PIHOLE_PASSWORD (see Configuration)
 npm test               # offline, never spends credits
 npm run dev            # build + serve the dashboard on http://localhost:8000
 ```
