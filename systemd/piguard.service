@@ -1,0 +1,17 @@
+[Unit]
+Description=PiGuard AI privacy watchdog
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=@DIR@
+EnvironmentFile=-/etc/piguard.env
+ExecStartPre=+/bin/sh -c 'for d in /sys/class/leds/ACT /sys/class/leds/act /sys/class/leds/led0; do [ -d "$d" ] && echo none > "$d/trigger" && chmod a+w "$d/brightness"; done 2>/dev/null; true'
+ExecStart=/usr/bin/env node --disable-warning=ExperimentalWarning dist/src/cli.js serve
+Restart=on-failure
+RestartSec=5
+User=@USER@
+
+[Install]
+WantedBy=multi-user.target

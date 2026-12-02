@@ -1,0 +1,333 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light dark">
+<title>PiGuard</title>
+<style>
+:root{
+  --bg:#f6f5f3; --panel:#fff; --ink:#1c1b19; --ink-2:#55524c; --ink-3:#8a867e;
+  --rule:#e4e1db; --rule-2:#d2cec6; --hover:#f1efeb;
+  --block:#b4321f; --warn:#9a6700; --warn-bg:#fdf6e3; --ok:#2f7d4f;
+  --mono:ui-monospace,"SF Mono",SFMono-Regular,"Cascadia Mono",Menlo,Consolas,monospace;
+  --sans:-apple-system,BlinkMacSystemFont,"Segoe UI",Inter,system-ui,sans-serif;
+}
+@media (prefers-color-scheme:dark){:root{
+  --bg:#131312; --panel:#1a1a19; --ink:#ecebe8; --ink-2:#aeaaa2; --ink-3:#77736c;
+  --rule:#2a2927; --rule-2:#3a3936; --hover:#21201f;
+  --block:#f0705c; --warn:#e0b44a; --warn-bg:#29230f; --ok:#5fbf86;
+}}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:14px/1.45 var(--sans);font-feature-settings:"tnum"}
+.wrap{max-width:1040px;margin:0 auto;padding:0 24px 48px}
+button{font:inherit;color:inherit}
+kbd{font:11px/1 var(--mono);padding:2px 5px;border:1px solid var(--rule-2);border-bottom-width:2px;border-radius:3px;color:var(--ink-2);background:var(--panel)}
+
+.top{display:flex;align-items:center;gap:16px;padding:20px 0 18px}
+.mark{display:flex;align-items:center;gap:10px;font-weight:650;font-size:15px;letter-spacing:-.01em}
+.mark svg{display:block}
+.status{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:var(--ink-2);padding:3px 9px 3px 8px;border:1px solid var(--rule-2);border-radius:999px;background:var(--panel)}
+.dot{width:7px;height:7px;border-radius:50%;background:var(--ink-3)}
+.status[data-state=live] .dot{background:var(--ok);box-shadow:0 0 0 3px color-mix(in srgb,var(--ok) 18%,transparent)}
+.status[data-state=down] .dot{background:var(--warn)}
+.meta{margin-left:auto;display:flex;gap:14px;font-size:12.5px;color:var(--ink-3)}
+.meta span:first-child{font-family:var(--mono);font-size:12px}
+
+.metrics{display:grid;grid-template-columns:repeat(3,minmax(0,1fr)) minmax(0,1.5fr);background:var(--panel);border:1px solid var(--rule);border-radius:6px}
+.metric{padding:14px 18px 15px;border-left:1px solid var(--rule)}
+.metric:first-child{border-left:0}
+.label{font-size:12px;color:var(--ink-3);margin-bottom:4px}
+.value{font-size:22px;font-weight:600;letter-spacing:-.02em;line-height:1.2}
+.value small{font-size:13px;font-weight:450;color:var(--ink-3);letter-spacing:0;margin-left:5px}
+.value.block{color:var(--block)}
+.meter{height:4px;background:var(--rule);border-radius:2px;margin:9px 0 6px;overflow:hidden}
+.meter i{display:block;height:100%;width:0;background:var(--ink);border-radius:2px;transition:width .4s ease}
+.meter.hot i{background:var(--block)}
+.sub{font-size:12px;color:var(--ink-3)}
+
+.notice{margin-top:16px;padding:12px 16px;border:1px solid color-mix(in srgb,var(--warn) 35%,var(--rule));border-left:3px solid var(--warn);background:var(--warn-bg);border-radius:4px;font-size:13px}
+.notice b{font-weight:600}
+.notice p{margin:3px 0 0;color:var(--ink-2)}
+.notice code{font:12px var(--mono);color:var(--ink)}
+
+.bar{display:flex;align-items:center;gap:12px;margin:28px 0 10px}
+.bar h2{font-size:13px;font-weight:600;margin:0 6px 0 0}
+.seg{display:inline-flex;gap:2px;padding:2px;background:var(--rule);border-radius:6px}
+.seg button{border:0;background:none;padding:4px 10px;border-radius:4px;font-size:12.5px;color:var(--ink-2);cursor:pointer}
+.seg button span{color:var(--ink-3);margin-left:5px;font-size:12px}
+.seg button[aria-pressed=true]{background:var(--panel);color:var(--ink);box-shadow:0 1px 2px rgba(0,0,0,.08)}
+.search{margin-left:auto;position:relative;display:flex;align-items:center}
+.search input{font:13px var(--sans);width:230px;padding:6px 34px 6px 10px;border:1px solid var(--rule-2);border-radius:5px;background:var(--panel);color:var(--ink)}
+.search input::placeholder{color:var(--ink-3)}
+.search kbd{position:absolute;right:8px;pointer-events:none}
+.search input:focus + kbd{display:none}
+.ghost{border:1px solid var(--rule-2);background:var(--panel);border-radius:5px;padding:5px 10px;font-size:12.5px;cursor:pointer;color:var(--ink-2)}
+.ghost:hover{color:var(--ink)}
+:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+input:focus-visible{outline-offset:0}
+
+.table{background:var(--panel);border:1px solid var(--rule);border-radius:6px;overflow:hidden}
+table{width:100%;border-collapse:collapse}
+th{font-size:12px;font-weight:500;color:var(--ink-3);text-align:left;padding:9px 16px;border-bottom:1px solid var(--rule)}
+td{padding:9px 16px;border-bottom:1px solid var(--rule);vertical-align:middle}
+tr:last-child td{border-bottom:0}
+tbody tr:hover td{background:var(--hover)}
+tr.new td{animation:flash 1.6s ease-out}
+@keyframes flash{from{background:color-mix(in srgb,var(--ink) 7%,transparent)}to{background:transparent}}
+.t{font:12px var(--mono);color:var(--ink-3);white-space:nowrap;width:1%}
+.d{font:13px var(--mono);word-break:break-all}
+.d button{border:0;background:none;padding:0;margin:0;font:inherit;text-align:left;cursor:copy}
+.d .sub-d{color:var(--ink-3)}
+.d button:hover .base{text-decoration:underline;text-underline-offset:3px;text-decoration-color:var(--ink-3)}
+.v{white-space:nowrap;width:1%;font-size:12.5px}
+.v span{display:inline-flex;align-items:center;gap:7px}
+.v span::before{content:"";width:6px;height:6px;border-radius:1px;background:var(--ink-3)}
+.v .block{color:var(--block);font-weight:550}
+.v .block::before{background:var(--block)}
+.v .allow{color:var(--ink-2)}
+.v .allow::before{background:transparent;box-shadow:inset 0 0 0 1px var(--ink-3)}
+.v .pend{color:var(--ink-3)}
+.r{width:1%;white-space:nowrap}
+.pips{display:inline-flex;gap:3px;vertical-align:middle}
+.pips i{width:12px;height:4px;border-radius:1px;background:var(--rule-2)}
+.pips[data-n="1"] i:nth-child(1),.pips[data-n="2"] i:nth-child(-n+2){background:var(--ink-2)}
+.pips[data-n="3"] i{background:var(--block)}
+.s{font-size:12px;color:var(--ink-3);white-space:nowrap;width:1%}
+.s .fail{color:var(--warn)}
+.empty{padding:40px 16px;text-align:center;color:var(--ink-3);font-size:13px}
+
+.foot{display:flex;justify-content:space-between;gap:16px;margin-top:12px;font-size:12px;color:var(--ink-3)}
+.foot span{display:inline-flex;gap:6px;align-items:center}
+.toast{position:fixed;left:50%;bottom:24px;transform:translate(-50%,8px);opacity:0;background:var(--ink);color:var(--bg);font-size:12.5px;padding:7px 12px;border-radius:5px;transition:.15s ease;pointer-events:none}
+.toast.on{opacity:1;transform:translate(-50%,0)}
+
+@media (max-width:760px){
+  .wrap{padding:0 14px 32px}
+  .metrics{grid-template-columns:1fr 1fr}
+  .metric:nth-child(3){border-left:0}
+  .metric:nth-child(n+3){border-top:1px solid var(--rule)}
+  .meta span:last-child,.foot span:last-child,.hide-sm{display:none}
+  .bar{flex-wrap:wrap}
+  .search{margin-left:0;flex-basis:100%}
+  .search input{width:100%}
+  th,td{padding:9px 12px}
+}
+@media (prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+<div class="wrap">
+
+<header class="top">
+  <div class="mark">
+    <svg width="22" height="22" viewBox="0 0 22 22" aria-hidden="true"><path d="M11 1.5 3 4.6v5.6c0 5 3.4 8.9 8 10.3 4.6-1.4 8-5.3 8-10.3V4.6L11 1.5Z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M7.5 11h7" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg>
+    PiGuard
+  </div>
+  <span class="status" id="status" data-state="idle"><i class="dot"></i><span id="statusText">Connecting</span></span>
+  <div class="meta"><span id="model"></span><span id="updated"></span></div>
+</header>
+
+<section class="metrics" aria-label="Summary">
+  <div class="metric"><div class="label">Queries judged</div><div class="value" id="mEvents">–</div></div>
+  <div class="metric"><div class="label">Blocked</div><div class="value block" id="mBlocked">–</div></div>
+  <div class="metric"><div class="label">Allowed</div><div class="value" id="mAllowed">–</div></div>
+  <div class="metric">
+    <div class="label">Ember spend</div>
+    <div class="value" id="mSpend">–</div>
+    <div class="meter" id="meter" role="progressbar" aria-label="Budget used" aria-valuemin="0" aria-valuemax="100"><i id="meterFill"></i></div>
+    <div class="sub" id="mLeft"></div>
+  </div>
+</section>
+
+<div class="notice" id="notice" role="status" hidden></div>
+
+<div class="bar">
+  <h2>Recent queries</h2>
+  <div class="seg" role="group" aria-label="Filter by verdict">
+    <button type="button" data-filter="all" aria-pressed="true">All<span id="cAll"></span></button>
+    <button type="button" data-filter="B" aria-pressed="false">Blocked<span id="cB"></span></button>
+    <button type="button" data-filter="A" aria-pressed="false">Allowed<span id="cA"></span></button>
+  </div>
+  <label class="search"><input type="search" id="q" placeholder="Filter domains" aria-label="Filter domains" autocomplete="off" spellcheck="false"><kbd>/</kbd></label>
+  <button type="button" class="ghost" id="pause" aria-pressed="false">Pause</button>
+</div>
+
+<div class="table">
+  <table>
+    <thead><tr><th>Time</th><th>Domain</th><th>Verdict</th><th class="hide-sm">Risk</th><th class="hide-sm">Source</th></tr></thead>
+    <tbody id="rows"><tr><td colspan="5" class="empty">Loading…</td></tr></tbody>
+  </table>
+</div>
+
+<div class="foot">
+  <span id="footState">Updates every 5 s</span>
+  <span><kbd>/</kbd> filter <kbd>r</kbd> refresh <kbd>p</kbd> pause</span>
+</div>
+
+</div>
+<div class="toast" id="toast" role="status" aria-live="polite"></div>
+
+<script>
+(() => {
+  const $ = (id) => document.getElementById(id);
+  const state = { recent: [], filter: 'all', query: '', paused: false, updated: 0, seen: new Set(), first: true };
+  const esc = (s) => String(s).replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  const usd = (n, d) => '$' + n.toFixed(d);
+  const int = (n) => n.toLocaleString();
+  const clock = (ts) => new Date(ts * 1000).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit', hour12: false });
+  const ago = (ms) => {
+    const s = Math.max(0, Math.round((Date.now() - ms) / 1000));
+    return s < 5 ? 'just now' : s < 60 ? s + 's ago' : Math.floor(s / 60) + 'm ago';
+  };
+
+  function splitDomain(d) {
+    const p = String(d).split('.');
+    const n = p.length > 2 && p[p.length - 1].length === 2 && p[p.length - 2].length <= 3 ? 3 : 2;
+    if (p.length <= n) return ['', d];
+    return [p.slice(0, -n).join('.') + '.', p.slice(-n).join('.')];
+  }
+
+  function source(detail) {
+    const d = String(detail || '');
+    if (d.startsWith('ember-failed')) return '<span class="fail" title="' + esc(d.slice(13)) + '">Ember error</span>';
+    return { ember: 'Ember', cached: 'Cached', quiet: 'Quiet hours' }[d] || esc(d) || '–';
+  }
+
+  function verdict(dec) {
+    if (dec === 'B') return '<span class="block">Blocked</span>';
+    if (dec === 'A') return '<span class="allow">Allowed</span>';
+    return '<span class="pend">Pending</span>';
+  }
+
+  function render() {
+    const q = state.query.trim().toLowerCase();
+    const all = state.recent;
+    $('cAll').textContent = all.length;
+    $('cB').textContent = all.filter((e) => e.decision === 'B').length;
+    $('cA').textContent = all.filter((e) => e.decision === 'A').length;
+    const list = all.filter((e) => (state.filter === 'all' || e.decision === state.filter) && (!q || String(e.domain).toLowerCase().includes(q)));
+    if (!list.length) {
+      const msg = all.length ? 'No queries match this filter.' : 'No queries yet. They appear here as Pi-hole sees them.';
+      $('rows').innerHTML = '<tr><td colspan="5" class="empty">' + msg + '</td></tr>';
+      return;
+    }
+    $('rows').innerHTML = list.map((e) => {
+      const [sub, base] = splitDomain(e.domain);
+      const n = Number(e.score) || 0;
+      return '<tr' + (!state.first && !state.seen.has(e.id) ? ' class="new"' : '') + '>'
+        + '<td class="t" title="' + esc(new Date(e.ts * 1000).toLocaleString()) + '">' + clock(e.ts) + '</td>'
+        + '<td class="d"><button type="button" data-copy="' + esc(e.domain) + '" title="Copy domain"><span class="sub-d">' + esc(sub) + '</span><span class="base">' + esc(base) + '</span></button></td>'
+        + '<td class="v">' + verdict(e.decision) + '</td>'
+        + '<td class="r hide-sm">' + (n ? '<span class="pips" data-n="' + n + '" title="Risk ' + n + ' of 3"><i></i><i></i><i></i></span>' : '<span class="s">–</span>') + '</td>'
+        + '<td class="s hide-sm">' + source(e.detail) + '</td></tr>';
+    }).join('');
+    for (const e of all) state.seen.add(e.id);
+    state.first = false;
+  }
+
+  function notice(d) {
+    const el = $('notice');
+    el.hidden = !d;
+    if (d) el.innerHTML = '<b>' + esc(d.title) + '</b><p>' + d.body + '</p>';
+  }
+
+  function explain(err, url) {
+    const title = 'Can’t reach Pi-hole at ' + url;
+    if (/ECONNREFUSED|EHOSTUNREACH|ENOTFOUND|timeout/i.test(err) && /\/\/(127\.|localhost)/.test(url)) {
+      return { title, body: '<code>' + esc(url) + '</code> is this machine. Set <code>PIHOLE_URL</code> in <code>.env</code> to the Pi’s LAN address, e.g. <code>http://192.168.0.50:8081</code>, then restart. Loopback only works when PiGuard runs on the Pi itself.' };
+    }
+    if (/ECONNREFUSED/.test(err)) {
+      return { title, body: 'The host is up but nothing is listening on that port. On the Pi, check <code>pihole status</code> and the web port with <code>sudo pihole-FTL --config webserver.port</code>.' };
+    }
+    if (/EHOSTUNREACH|ENOTFOUND|timeout/i.test(err)) {
+      return { title, body: 'No response from that address. Check the Pi is powered on and on the same network, and that the IP in <code>PIHOLE_URL</code> is current (<code>hostname -I</code> on the Pi).' };
+    }
+    if (/401|403|unauthorized|forbidden|login/i.test(err)) {
+      return { title: 'Pi-hole rejected the login', body: 'Check that <code>PIHOLE_PASSWORD</code> in <code>.env</code> matches the Pi-hole admin password.' };
+    }
+    return { title: 'Pi-hole feed error', body: '<code>' + esc(err) + '</code>' };
+  }
+
+  function setStatus(kind, text) {
+    $('status').dataset.state = kind;
+    $('statusText').textContent = text;
+  }
+
+  async function refresh() {
+    try {
+      const r = await fetch('/api/status', { cache: 'no-store' });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      const d = await r.json();
+      state.recent = Array.isArray(d.recent) ? d.recent : [];
+      state.updated = Date.now();
+
+      const events = Number(d.events || 0), blocked = Number(d.blocked || 0);
+      const spend = Number(d.spend || 0), cap = Number(d.cap || 0);
+      const used = cap > 0 ? Math.min(100, spend / cap * 100) : 0;
+      $('mEvents').textContent = int(events);
+      $('mBlocked').innerHTML = int(blocked) + (events ? '<small>' + Math.round(blocked / events * 100) + '%</small>' : '');
+      $('mAllowed').textContent = int(Math.max(0, events - blocked));
+      $('mSpend').innerHTML = usd(spend, spend < 1 ? 4 : 2) + '<small>of ' + usd(cap, 2) + '</small>';
+      $('meterFill').style.width = used + '%';
+      $('meter').classList.toggle('hot', used >= 80);
+      $('meter').setAttribute('aria-valuenow', String(Math.round(used)));
+      $('mLeft').textContent = usd(Math.max(0, cap - spend), 2) + ' left · ' + used.toFixed(used < 1 ? 2 : 1) + '% used';
+      $('model').textContent = d.model || '';
+
+      if (d.feed_error) { setStatus('down', 'Pi-hole unreachable'); notice(explain(d.feed_error, d.pihole_url || '')); }
+      else { setStatus('live', 'Live'); notice(null); }
+      render();
+    } catch (err) {
+      setStatus('down', 'Dashboard offline');
+      notice({ title: 'Lost connection to PiGuard', body: esc(err.message) + '. Retrying.' });
+    }
+    tickClock();
+  }
+
+  function tickClock() { $('updated').textContent = state.updated ? 'Updated ' + ago(state.updated) : ''; }
+
+  function togglePause() {
+    state.paused = !state.paused;
+    $('pause').setAttribute('aria-pressed', String(state.paused));
+    $('pause').textContent = state.paused ? 'Resume' : 'Pause';
+    $('footState').textContent = state.paused ? 'Paused' : 'Updates every 5 s';
+    if (!state.paused) refresh();
+  }
+
+  let toastTimer;
+  function toast(msg) {
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.add('on');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => t.classList.remove('on'), 1400);
+  }
+
+  document.querySelectorAll('[data-filter]').forEach((b) => b.addEventListener('click', () => {
+    document.querySelectorAll('[data-filter]').forEach((x) => x.setAttribute('aria-pressed', String(x === b)));
+    state.filter = b.dataset.filter;
+    render();
+  }));
+  let deb;
+  $('q').addEventListener('input', (e) => { clearTimeout(deb); deb = setTimeout(() => { state.query = e.target.value; render(); }, 100); });
+  $('q').addEventListener('keydown', (e) => { if (e.key === 'Escape') { e.target.value = ''; state.query = ''; e.target.blur(); render(); } });
+  $('pause').addEventListener('click', togglePause);
+  $('rows').addEventListener('click', (e) => {
+    const b = e.target.closest('[data-copy]');
+    if (b && navigator.clipboard) navigator.clipboard.writeText(b.dataset.copy).then(() => toast('Copied ' + b.dataset.copy), () => {});
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.metaKey || e.ctrlKey || e.altKey || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.key === '/') { e.preventDefault(); $('q').focus(); }
+    else if (e.key === 'r') refresh();
+    else if (e.key === 'p') togglePause();
+  });
+
+  refresh();
+  setInterval(() => { if (!state.paused) refresh(); }, 5000);
+  setInterval(tickClock, 1000);
+})();
+</script>
+</body>
+</html>
